@@ -1,77 +1,66 @@
 .background {
-    background-image: url("https://www.apm.mc/cdn/shop/files/APM-Monaco-Hiver-All-Jewelry_f828d2f5-96b3-42e0-b1a5-7c4592830ca7.jpg?v=1737099649&width=1800");
-    background-size: cover;
-    background-position: center;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    color: white;
-    position: relative;
-  }
-  
-  .background::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.3); /* Arka plana yarı şeffaf siyah katman */
-    backdrop-filter: blur(2px); /* Blur efekti */
-    z-index: 1;
-  }
-  
-  .content {
-    padding: 20px;
-    border-radius: 10px;
-    max-width: 600px;
-    z-index: 2; /* İçeriği arka plandan önde tutmak için */
-    position: relative;
-  }
-  
-  .title {
-    
-    font-weight: bold;
-    margin-bottom: 10px;
-    font-size: 4.3333333333333rem;
-    font-weight: normal;
-    font-family: 'Cinzel', serif;
-  }
-  
-  .description {
-   
-    margin-bottom: 10px;
-    border: 0;
-    font-size: 100%;
-    font-style: inherit;
-    font-weight: inherit;
-    margin: 0;
-    outline: 0;
-    padding: 0;
-    vertical-align: baseline;
-  }
-  
-  .details {
-    font-size: 1rem;
-    margin-bottom: 20px;
-  }
-  
-  .shopnowbtn {   
-     background-color: transparent;
+  background-color: #570e16;
+  background-image:
+    linear-gradient(90deg, rgb(25 5 9 / 87%), rgb(39 5 9 / 60%) 33%, rgb(49 6 12 / 8%) 72%),
+    url("https://www.apm.mc/cdn/shop/files/APM-Monaco-Hiver-All-Jewelry_f828d2f5-96b3-42e0-b1a5-7c4592830ca7.jpg?v=1737099649&width=1800");
+  background-position: center;
+  background-size: cover;
+  color: #fff8f2;
+  display: grid;
+  align-items: center;
+  min-height: clamp(28rem, 68svh, 45rem);
+  padding: 4rem max(6vw, calc((100% - 78rem) / 2));
+}
 
-    padding: 10px 20px;
-    font-size: 1rem;
-    border: solid 1;
-    color: white;
-    cursor: pointer;
-   
+.content {
+  max-width: 31rem;
+}
+
+.title {
+  font-family: Cinzel, Georgia, serif;
+  font-size: clamp(3rem, 6.6vw, 6.5rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.99;
+}
+
+.details {
+  color: #f6e7e1;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  line-height: 1.65;
+  margin-top: 1.25rem;
+  max-width: 25rem;
+}
+
+.shopnowbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4rem;
+  background-color: #fbf4ec;
+  color: #421017;
+  padding: 0.9rem 1.25rem;
+  margin-top: 1.85rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: background-color 180ms ease;
+}
+
+.shopnowbtn:hover {
+  background-color: #ead6cc;
+}
+
+.shopnowbtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .background {
+    align-items: end;
+    min-height: 32rem;
+    background-image:
+      linear-gradient(0deg, rgb(25 5 9 / 93%), rgb(39 5 9 / 47%) 52%, rgb(39 5 9 / 9%) 86%),
+      url("https://www.apm.mc/cdn/shop/files/APM-Monaco-Hiver-All-Jewelry_f828d2f5-96b3-42e0-b1a5-7c4592830ca7.jpg?v=1737099649&width=1800");
+    padding: 2rem 1.5rem;
   }
-  
-  .shopnowbtn:hover {
-    background-color: black;
-    transform: scale(1.05);
-   color: white;
-   border: none;
-  }
+}

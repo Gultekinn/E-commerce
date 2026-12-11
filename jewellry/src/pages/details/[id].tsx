@@ -1,133 +1,128 @@
+import { API_URL } from "@/lib/api";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import axios from "axios";
-import {  Heart } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../../redux/features/cartSlice";
 import { toggleFavorite } from "../../../redux/features/favoritesSlice";
+import type store from "../../../redux/store";
 
-interface Product {
-  _id: string;
-  title: string;
-  price: number;
-  category: string[];
-  description: string;
-  mainimage: string;
-}
+const categories = ["rings", "bracelets", "earrings", "necklaces"] as const;
+const ringSizes = ["14", "15", "16", "17"];
+type Category = typeof categories[number];
+type RootState = ReturnType<typeof store.getState>;
+type Product = { _id: string; title: string; price: number; description?: string; mainimage: string };
 
-const Detail = () => {
+export default function Detail() {
   const router = useRouter();
   const { id } = router.query;
   const dispatch = useDispatch();
-  const favorites = useSelector((state: any) => state.favorites.items);
-  const cart = useSelector((state: any) => state.cart.items);
-  const [data, setData] = useState<Product | null>(null);
+  const favorites = useSelector((state: RootState) => state.favorites.items);
+  const [product, setProduct] = useState<{ category: Category; item: Product } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [quantity, setQuantity] = useState(1);
-  const [size, setSize] = useState<string | null>(null);
-
-  const getProductDetails = async () => {
-    if (!id) return;
-    setLoading(true);
-
-    const possiblePaths = ["rings", "bracelets", "earrings", "necklaces"];
-    let found = false;
-
-    for (const path of possiblePaths) {
-      try {
-        const res = await axios.get<Product>(`http://localhost:8085/${path}/${id}`);
-        if (res.data) {
-          setData(res.data);
-          found = true;
-          break;
-        }
-      } catch (err) {
-        console.error(`Error: ${path}/${id} not found.`);
-      }
-    }
-
-    if (!found) setData(null);
-    setLoading(false);
-  };
+  const [loadError, setLoadError] = useState(false);
+  const [size, setSize] = useState("");
+  const [sizeError, setSizeError] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
 
   useEffect(() => {
-    if (router.isReady && id) {
-      getProductDetails();
-      const savedQuantity = localStorage.getItem(`quantity_${id}`);
-      if (savedQuantity) {
-        setQuantity(parseInt(savedQuantity));
+    if (!router.isReady) return;
+    const abort = new AbortController();
+    setLoading(true);
+    setLoadError(false);
+    setProduct(null);
+    setSize("");
+    setSizeError(false);
+    setAdded(null);
+
+    void (async () => {
+      try {
+        if (typeof id !== "string") return;
+        for (const category of categories) {
+          const response = await fetch(`${API_URL}/${category}/${encodeURIComponent(id)}`, { signal: abort.signal });
+          if (response.status === 404) continue;
+          if (!response.ok) throw new Error("Catalog unavailable");
+          const body = await response.text();
+          const item: Product | null = body ? JSON.parse(body) : null;
+          if (!item?._id) continue;
+          if (!abort.signal.aborted) setProduct({ category, item });
+          return;
+        }
+      } catch {
+        if (!abort.signal.aborted) setLoadError(true);
+      } finally {
+        if (!abort.signal.aborted) setLoading(false);
       }
-    }
+    })();
+    return () => abort.abort();
   }, [id, router.isReady]);
 
+  if (loading || !product) {
+    return <p className="mx-auto max-w-5xl px-4 pb-16 pt-40 text-center" role="status">
+      {loading ? "Loading product…" : loadError ? "We couldn’t load this product." : "Product not found."}
+    </p>;
+  }
 
-  const handleAddToCart = () => {
-    if (data) {
-      dispatch(addToCart({ ...data, quantity }));
+  const { category, item } = product;
+  const needsSize = category === "rings";
+  const name = item.title.trim();
+  const favorite = favorites.some(entry => entry._id === item._id);
+
+  function addToBag() {
+    if (needsSize && !size) {
+      setSizeError(true);
+      document.getElementById("ring-size-14")?.focus();
+      return;
     }
-  };
-  
+    dispatch(addToCart({ ...item, size: needsSize ? size : undefined }));
+    setAdded(needsSize ? `Size ${size} added to your bag.` : "Added to your bag.");
+  }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto mt-20 bg-white rounded-lg shadow-lg">
-      {loading ? (
-        <p className="text-center text-gray-500">Loading...</p>
-      ) : data ? (
-        <div className="flex flex-col md:flex-row gap-8">
-          <img
-            src={`http://localhost:8085/public/${data.mainimage}`}
-            alt={data.title}
-            className="w-full md:w-1/2 rounded-lg shadow-md object-cover"
-          />
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold mb-4 text-gray-900">{data.title}</h1>
-            <p className="text-gray-700 mb-4">{data.description}</p>
-            <p className="text-2xl font-semibold text-gray-900 mb-4">${(data.price * quantity).toFixed(2)}</p>
-            <p className="text-gray-600 mb-4">Category: {data.category.join(", ")}</p>
-
-            <div className="mb-4">
-              <p className="font-medium text-gray-700 mb-2">Select Size:</p>
-              <div className="flex gap-2">
-                {["14", "15", "16", "17"].map((sizeOption) => (
-                  <button
-                    key={sizeOption}
-                    onClick={() => setSize(sizeOption)}
-                    className={`px-4 py-2 border rounded-lg transition-all hover:bg-gray-800 hover:text-white ${
-                      size === sizeOption ? "bg-gray-800 text-white" : "bg-white text-gray-800"
-                    }`}
-                  >
-                    {sizeOption}
-                  </button>
+    <section className="bg-[#f9f4ee] px-4 pb-12 pt-28 text-[#301a1b] sm:px-8 md:pt-32">
+      <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2 md:gap-12">
+        <img src={`${API_URL}/public/${encodeURIComponent(item.mainimage)}`} alt={name}
+          className="aspect-[4/5] w-full rounded-lg bg-[#f2ebe6] object-cover" />
+        <div className="min-w-0 self-center">
+          <h1 className="break-words font-serif !text-[clamp(2rem,6vw,3.5rem)] !leading-tight">{name}</h1>
+          <p className="mt-3 text-lg font-semibold">${item.price.toFixed(2)}</p>
+          {item.description && <p className="mt-4 whitespace-pre-line leading-relaxed text-[#665450]">{item.description}</p>}
+          {needsSize && (
+            <fieldset className="mt-6" aria-describedby={sizeError ? "ring-size-error" : undefined}>
+              <legend className="font-medium">Ring size</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {ringSizes.map(option => (
+                  <label key={option} className="cursor-pointer">
+                    <input type="radio" name="ring-size" id={`ring-size-${option}`} value={option}
+                      checked={size === option} onChange={() => { setSize(option); setSizeError(false); setAdded(null); }}
+                      className="peer sr-only" />
+                    <span className="grid h-11 min-w-11 place-items-center rounded border border-[#ad938a] px-2 peer-checked:bg-[#70232d] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+                      {option}
+                    </span>
+                  </label>
                 ))}
               </div>
-            </div>
-
-          
-            <button
-              onClick={handleAddToCart}
-              className="w-full py-3 bg-gray-800 text-white font-medium rounded-lg hover:bg-gray-700 transition-all mb-3"
-            >
-              Add to Basket
+              {sizeError && <p id="ring-size-error" role="alert" className="mt-2 text-sm text-[#8d1f2c]">Choose a ring size to continue.</p>}
+            </fieldset>
+          )}
+          <div className="mt-6 flex gap-3">
+            <button type="button" onClick={addToBag}
+              className="min-h-12 flex-1 rounded bg-[#70232d] px-4 font-medium text-white hover:bg-[#572029]">Add to Bag</button>
+            <button type="button" aria-label="Favorite" aria-pressed={favorite}
+              onClick={() => dispatch(toggleFavorite({ ...item, category }))}
+              className="grid min-h-12 min-w-12 place-items-center rounded border border-[#ad938a] text-[#70232d] hover:bg-[#f2e5df]">
+              <Heart size={21} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
             </button>
-
-            <button
-              onClick={() => dispatch(toggleFavorite(data))}
-              className={`w-full py-3 border-2 font-medium rounded-lg transition-all flex items-center justify-center gap-2 ${
-                favorites.some((fav: Product) => fav._id === data._id)
-                  ? "bg-red-500 text-white hover:bg-red-400"
-                  : "bg-white text-gray-800 hover:bg-gray-200"
-              }`}
-            >
-              <Heart size={20} /> {favorites.some((fav: Product) => fav._id === data._id) ? "Remove from Favorites" : "Add to Favorites"}
-            </button>
-
           </div>
+          {added && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded border border-[#e8d8cf] bg-[#fffdf9] px-3">
+              <p role="status" className="flex items-center gap-2 py-2 text-sm"><Check size={17} aria-hidden="true" />{added}</p>
+              <Link href="/cart" className="inline-flex min-h-11 items-center font-semibold text-[#70232d] underline underline-offset-4">View Bag</Link>
+            </div>
+          )}
         </div>
-      ) : (
-        <p className="text-center text-red-500">Product not found!</p>
-      )}
-    </div>
+      </div>
+    </section>
   );
-};
-
-export default Detail;
+}

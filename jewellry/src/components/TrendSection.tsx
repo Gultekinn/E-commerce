@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 import styles from "../../src/components/TrendSection.module.css";
 
@@ -11,10 +12,9 @@ const TrendSection = () => {
             <h6 className={styles.h6}>Unique pieces</h6>
             <h2 className={styles.h2}>Be always on trend</h2>
             <p className={styles.p}>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit
-              tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.
+              Discover necklaces to wear on their own or layer with your favorite pieces.
             </p>
-            <button className={styles.shopnowbtn}>Shop Now</button>
+            <Link className={styles.shopnowbtn} href="/NavPage/Necklaces">Shop Necklaces</Link>
           </div>
         </div>
         {/* card2 */}

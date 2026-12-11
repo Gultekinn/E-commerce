@@ -1,105 +1,66 @@
+import { API_URL } from "@/lib/api";
+import Link from "next/link";
 import { useRouter } from "next/router";
-import React from "react";
+import { useEffect, useState } from "react";
 
-const OrderDetails = () => {
-  const router = useRouter();
-  const { orderId } = router.query;
+type Order = {
+  orderId: string;
+  status: string;
+  createdAt: string;
+  totalAmount: number;
+  items: { _id: string; productId: string; title?: string; size?: string; price: number; quantity: number }[];
+};
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-  const order = {
-    id: orderId || "ORDER2341",
-    createdAt: "18 Jul at 07:21",
-    updatedAt: "19 Jul at 15:36",
-    status: "Shipped", // Possible values: Pending, Processing, Shipped, Delivered
-    customer: {
-      name: "Tom Ellis",
-      username: "@officialtomellis",
-      profileImage: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRx7m4aSijfDn5ihwjmcVapDhcvIW2ZCs9uMgLkCXKvaJNV2tOJPzl8Pp-9y6cLj2grzqk&usqp=CAU",
-    },
-    products: [
-      { sku: "hearts", model: "iphone6", customization: { name: "Tom", color: "black" } },
-      { sku: "flowers-pb", model: "", customization: { name: "Mr. Morningstar" } },
-      { sku: "morning-stars-customized-cable", model: "", customization: { name: "Tom" } },
-    ],
-  };
+export default function OrderDetails() {
+  const { isReady, query } = useRouter();
+  const { orderId } = query;
+  const [order, setOrder] = useState<Order | null>(null);
+  const [message, setMessage] = useState("Loading order…");
 
-  const statusSteps = ["Pending", "Processing", "Shipped", "Delivered"];
-  const currentStepIndex = statusSteps.indexOf(order.status);
+  useEffect(() => {
+    if (!isReady || typeof orderId !== "string") return;
+    const controller = new AbortController();
+    setOrder(null);
+    setMessage("Loading order…");
+    void fetch(`${API_URL}/orders/order-status/${encodeURIComponent(orderId)}`, { signal: controller.signal })
+      .then(async response => {
+        if (response.status === 404) {
+          if (!controller.signal.aborted) setMessage("Order not found.");
+          return;
+        }
+        if (!response.ok) throw new Error("Order unavailable");
+        const { order } = await response.json() as { order: Order };
+        if (!controller.signal.aborted) setOrder(order);
+      }).catch(() => {
+        if (!controller.signal.aborted) setMessage("We couldn’t load your order.");
+      });
+    return () => controller.abort();
+  }, [isReady, orderId]);
 
   return (
-    <div className="p-6 mt-24 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Order Details</h1>
-      
-      {/* Progress Bar */}
-      <div className="relative w-full bg-gray-200 h-2 rounded-full mb-8">
-        <div className="absolute top-[-12px] left-0 flex justify-between w-full">
-          {statusSteps.map((step, index) => (
-            <div key={step} className="relative text-center w-1/4">
-              <div
-                className={`w-6 h-6 rounded-full border-2 ${index <= currentStepIndex ? "bg-orange-400 border-orange-600" : "bg-gray-300 border-gray-500"}`}
-              ></div>
-              <p className="mt-2 text-sm font-medium text-gray-700">{step}</p>
-            </div>
-          ))}
-        </div>
-        <div
-          className="bg-orange-400 h-2 rounded-full"
-          style={{ width: `${(currentStepIndex / (statusSteps.length - 1)) * 100}%` }}
-        ></div>
-      </div>
-
-      {/* Order Information */}
-      <div className="flex justify-between items-center bg-white p-6 shadow-md rounded-lg">
-        <div>
-          <p className="text-gray-600">ORDER REFERENCE</p>
-          <p className="text-xl font-bold">{order.id}</p>
-          <p className="text-blue-500 cursor-pointer">See this Order</p>
-        </div>
-        <div className="text-right">
-          <p className="text-gray-600">LAST UPDATED</p>
-          <p className="text-xl font-bold">{order.updatedAt}</p>
-        </div>
-      </div>
-
-      {/* Customer Information */}
-      <div className="flex items-center mt-6 bg-white p-6 shadow-md rounded-lg">
-        <img src={order.customer.profileImage} alt="Profile" className="w-12 h-12 rounded-full mr-4" />
-        <div>
-          <p className="text-gray-600">INFLUENCER</p>
-          <p className="text-xl font-bold">{order.customer.name}</p>
-          <p className="text-blue-500 cursor-pointer">{order.customer.username}</p>
-        </div>
-      </div>
-
-      {/* Products */}
-      <div className="mt-6 bg-white p-6 shadow-md rounded-lg">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="border-b">
-              <th className="py-2">SKU</th>
-              <th className="py-2">MODEL</th>
-              <th className="py-2">CUSTOMIZATION</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.products.map((product, index) => (
-              <tr key={index} className="border-b">
-                <td className="py-2">{product.sku}</td>
-                <td className="py-2">{product.model || "-"}</td>
-                <td className="py-2">
-                  {product.customization.name && <p>name: {product.customization.name}</p>}
-                  {product.customization.color && (
-                    <p>
-                      color: <span className="inline-block w-4 h-4 bg-black rounded-full"></span>
-                    </p>
-                  )}
-                </td>
-              </tr>
+    <section className="mx-auto max-w-3xl px-4 pb-12 pt-32 text-[#301a1b] sm:px-8">
+      <h1 className="mb-5 font-serif !text-3xl">Order Details</h1>
+      {!order ? <p role="status">{message}</p> : (
+        <div className="rounded-lg border border-[#e8d8cf] bg-[#fffdf9] p-4 sm:p-6">
+          <p className="break-all text-sm text-[#665450]">{order.orderId}</p>
+          <p className="mt-2 font-semibold">{order.status}</p>
+          <ul className="my-4 divide-y divide-[#e8d8cf] border-y border-[#e8d8cf]">
+            {order.items.map(item => (
+              <li key={item._id} className="flex justify-between gap-4 py-3">
+                <div>
+                  <Link href={`/details/${item.productId}`} className="font-medium underline underline-offset-4">
+                    {item.title?.trim() || "View product"}
+                  </Link>
+                  <p className="mt-1 text-sm text-[#665450]">{item.size && `Size: ${item.size} · `}Quantity: {item.quantity}</p>
+                </div>
+                <p>{money.format(item.price * item.quantity)}</p>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </ul>
+          <p className="font-semibold">Total: {money.format(order.totalAmount)}</p>
+        </div>
+      )}
+    </section>
   );
-};
-
-export default OrderDetails;
+}

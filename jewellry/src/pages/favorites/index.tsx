@@ -1,20 +1,23 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import React from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { ShoppingCart, Heart, Eye } from "lucide-react";
 import { removeFavorite } from "../../../redux/features/favoritesSlice";
 import { addToCart } from "../../../redux/features/cartSlice";
 import Link from "next/link";
+import type store from "../../../redux/store";
+type Favorite = ReturnType<typeof store.getState>["favorites"]["items"][number];
 
 const Favorites = () => {
   const dispatch = useDispatch();
-  const favorites = useSelector((state: any) => state.favorites.items);
+  const favorites = useSelector((state: ReturnType<typeof store.getState>) => state.favorites.items);
 
   const handleRemoveFavorite = (productId: string) => {
     dispatch(removeFavorite(productId));
   };
 
-  const handleAddToCart = (product: any) => {
+  const handleAddToCart = (product: Favorite) => {
     dispatch(addToCart(product));
   };
 
@@ -28,13 +31,13 @@ const Favorites = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {favorites.map((product: any) => (
+          {favorites.map(product => (
             <div key={product._id} className="relative rounded-xl bg-white shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300">
               <div className="relative group">
                 {/* ✅ Fotoğrafa tıklayınca detay sayfasına yönlendir */}
                 <Link href={`/details/${product._id}`}>
                   <img
-                    src={`http://localhost:8085/public/${product.mainimage}`}
+                    src={`${API_URL}/public/${product.mainimage}`}
                     alt={product.title}
                     className="w-full h-80 object-cover cursor-pointer transition-transform duration-300 group-hover:scale-105"
                   />
@@ -52,6 +55,12 @@ const Favorites = () => {
                   </button>
 
                   {/* Sepete ekle */}
+                  {!product.category || product.category === "rings" ? (
+                    <Link href={`/details/${product._id}`} aria-label="View product options"
+                      className="rounded-full bg-white p-2 shadow-md hover:bg-gray-100">
+                      <ShoppingCart size={22} aria-hidden="true" />
+                    </Link>
+                  ) : (
                   <button
                     onClick={() => handleAddToCart(product)}
                     className="p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
@@ -59,6 +68,7 @@ const Favorites = () => {
                   >
                     <ShoppingCart size={22} className="text-gray-700" />
                   </button>
+                  )}
 
                   {/* Detay sayfasına git */}
                   <Link href={`/details/${product._id}`}>

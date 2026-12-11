@@ -1,4 +1,4 @@
-import CardBracelets from "@/components/Bracelets";
+import ProductCatalog from "@/components/ProductCatalog";
 import React from "react";
 import { motion } from "framer-motion";
 
@@ -27,7 +27,7 @@ const Bracelets: React.FC = () => {
 
       {/* Content Section */}
       <div className="container mx-auto mt-10">
-        <CardBracelets />
+        <ProductCatalog category="bracelets" />
       </div>
     </div>
   );

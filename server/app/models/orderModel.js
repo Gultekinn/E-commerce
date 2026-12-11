@@ -11,6 +11,8 @@ const orderSchema = new mongoose.Schema({
   totalAmount: { type: Number, required: true },
   items: [{
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },  // Product modeline referans
+    title: { type: String },
+    size: { type: String, enum: ['14', '15', '16', '17'] },
     quantity: { type: Number, required: true },
     price: { type: Number, required: true }
   }],

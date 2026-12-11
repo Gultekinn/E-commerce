@@ -5,6 +5,7 @@ interface Product {
   title: string;
   mainimage: string;
   price: number;
+  category?: string;
 }
 
 interface FavoritesState {
@@ -19,6 +20,9 @@ const favoritesSlice = createSlice({
   name: "favorites",
   initialState,
   reducers: {
+    restoreFavorites(state, action: PayloadAction<Product[]>) {
+      state.items = action.payload;
+    },
     addFavorite(state, action: PayloadAction<Product>) {
       if (!state.items.some((item) => item._id === action.payload._id)) {
         state.items.push(action.payload);
@@ -42,5 +46,5 @@ const favoritesSlice = createSlice({
   },
 });
 
-export const { addFavorite, removeFavorite ,toggleFavorite} = favoritesSlice.actions;
+export const { restoreFavorites, addFavorite, removeFavorite ,toggleFavorite} = favoritesSlice.actions;
 export default favoritesSlice.reducer;

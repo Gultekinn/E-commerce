@@ -1,8 +1,11 @@
 
-@import 'swiper/css';
-@import 'swiper/css/autoplay';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#collections) {
+    scroll-behavior: smooth;
+  }
+}

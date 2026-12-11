@@ -1,4 +1,4 @@
-import CardRing from "@/components/CardRing";
+import ProductCatalog from "@/components/ProductCatalog";
 import React from "react";
 import { motion } from "framer-motion";
 
@@ -27,7 +27,7 @@ const Rings: React.FC = () => {
 
       {/* Content Section */}
       <div className="container mx-auto mt-10">
-        <CardRing />
+        <ProductCatalog category="rings" />
       </div>
     </div>
   );

@@ -1,58 +1,112 @@
-.aboutUs {
-    position: relative;
-    background-image: url('https://images.pexels.com/photos/19820885/pexels-photo-19820885/free-photo-of-display-of-jewelry-with-diamonds.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'); /* Arka plan görseli */
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    height: 80vh; /* Görselin yüksekliği */
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.hero {
+  background-color: #39171c;
+  background-image:
+    linear-gradient(90deg, rgb(43 12 18 / 93%), rgb(52 15 23 / 82%) 40%, rgb(43 12 18 / 24%)),
+    url("https://images.pexels.com/photos/19820885/pexels-photo-19820885/free-photo-of-display-of-jewelry-with-diamonds.jpeg?auto=compress&cs=tinysrgb&w=1600");
+  background-position: center;
+  background-size: cover;
+  color: #fff8f2;
+}
+
+.heroInner,
+.storyInner {
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 3rem);
+}
+
+.heroInner {
+  padding-top: calc(5.5rem + clamp(2.5rem, 6vw, 5rem));
+  padding-bottom: clamp(2.5rem, 6vw, 5rem);
+}
+
+.hero .title,
+.story .storyTitle {
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.hero .title {
+  font-size: clamp(2.6rem, 7vw, 5.6rem);
+}
+
+.intro {
+  max-width: 28rem;
+  margin-top: 1rem;
+  color: #f6e7e1;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.55;
+}
+
+.collectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 2.75rem;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: #fbf4ec;
+  color: #421017;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.collectionLink:hover {
+  background: #ead6cc;
+}
+
+.collectionLink:focus-visible {
+  outline: 2px solid #fff8f2;
+  outline-offset: 4px;
+}
+
+.story {
+  background: #fffdf9;
+  color: #301a1b;
+}
+
+.storyInner {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+  padding-block: clamp(2.25rem, 6vw, 5rem);
+}
+
+.storyImage {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  object-fit: cover;
+  background: #e8d8cf;
+}
+
+.story .storyTitle {
+  font-size: clamp(1.9rem, 4vw, 3.5rem);
+}
+
+.storyCopy p {
+  margin-top: 1rem;
+  color: #665450;
+  line-height: 1.65;
+}
+
+@media (min-width: 768px) {
+  .storyInner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  
-  .overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.4); /* Koyu bir katman */
-    display: flex;
-    align-items: center;
-    justify-content: center;
+
+  .storyImage {
+    aspect-ratio: 5 / 4;
   }
-  
-  .content {
-    text-align: center;
-    color: #fff;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    background-image:
+      linear-gradient(90deg, rgb(43 12 18 / 93%), rgb(43 12 18 / 59%)),
+      url("https://images.pexels.com/photos/19820885/pexels-photo-19820885/free-photo-of-display-of-jewelry-with-diamonds.jpeg?auto=compress&cs=tinysrgb&w=900");
   }
-  
-  .subtitle {
-    font-size: 18px;
-    font-weight: 300;
-    margin-bottom: 10px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-  
-  .title {
-    font-size: 48px;
-    font-weight: bold;
-    letter-spacing: 3px;
-    margin: 0;
-  }
-  
-  @media (max-width: 768px) {
-    .aboutUs {
-      height: 60vh; /* Daha küçük ekranlar için yüksekliği ayarla */
-    }
-  
-    .title {
-      font-size: 32px;
-    }
-  
-    .subtitle {
-      font-size: 16px;
-    }
-  }
-  
+}

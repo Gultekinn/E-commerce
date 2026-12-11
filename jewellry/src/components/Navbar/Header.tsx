@@ -1,221 +1,216 @@
-"use client";
-import React, { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import logo from "../../../public/logo.png";
-import { ShoppingCart, Heart, LogIn, UserPlus, Menu, X } from "lucide-react";
-import { motion } from "framer-motion";
+import { ChevronDown, Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
+import { catalogCategories, categoryImage } from "@/lib/catalogCategories";
+import logo from "../../../public/logo.png";
+import type store from "../../../redux/store";
 
-const Header: React.FC = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
-  const cartItems = useSelector((state: any) => state.cart.items); // Sepet verisini çekiyoruz
+const links = [
+  { name: "Home", href: "/" },
+  { name: "About", href: "/About" },
+  { name: "Contact", href: "/Contact" },
+] as const;
 
+const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70232d]";
+const iconButton = `relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[#f4e8e1] ${focus}`;
+const desktopLink = `flex h-full items-center border-b-2 px-1 text-sm font-medium hover:text-[#70232d] ${focus}`;
+const mobileLink = `flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-base font-medium hover:bg-[#f4e8e1] ${focus}`;
+type ShopMode = "closed" | "hover" | "pinned";
+
+function ShopCards({ currentPath, mobile = false, onNavigate }: { currentPath: string; mobile?: boolean; onNavigate: () => void }) {
+  return (
+    <ul className={mobile ? "grid grid-cols-2 gap-2 pb-2" : "mx-auto grid max-w-4xl grid-cols-4 gap-5 px-6 py-5"}>
+      {catalogCategories.map(({ name, image }) => {
+        const href = `/NavPage/${name}`;
+        const active = currentPath === href.toLowerCase();
+        return (
+          <li key={name}>
+            <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+              className={`group relative isolate flex items-end overflow-hidden rounded-lg bg-[#571920] text-white ${focus} ${mobile ? "aspect-[5/4]" : "aspect-[4/3]"} ${active ? "ring-2 ring-[#70232d] ring-offset-2" : ""}`}>
+              <img src={categoryImage(image, mobile ? 300 : 460)} alt="" decoding="async"
+                className="absolute inset-0 -z-20 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />
+              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+              <span className={`w-full font-serif ${mobile ? "p-2.5 text-base" : "p-3 text-xl"}`}>{name}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function Header() {
   const router = useRouter();
+  const path = router.asPath.split(/[?#]/)[0].replace(/\/$/, "").toLowerCase() || "/";
+  const shopActive = path.startsWith("/navpage/") || path.startsWith("/details/") || path === "/category";
+  const quantity = useSelector((state: ReturnType<typeof store.getState>) =>
+    state.cart.items.reduce((total, item) => total + item.quantity, 0)
+  );
+  const [shopMode, setShopMode] = useState<ShopMode>("closed");
+  const [mobileShop, setMobileShop] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const shop = useRef<HTMLLIElement>(null);
+  const shopButton = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const shopOpen = shopMode !== "closed";
 
-  // Navbar scroll kontrolü
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setIsNavbarVisible(currentScrollY < lastScrollY);
-      setLastScrollY(currentScrollY);
+    const closeNavigation = () => {
+      setShopMode("closed");
+      drawer.current?.close();
     };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
-
-  // Sayfa değişiminde dropdown ve sidebar kapatma
-  useEffect(() => {
-    const handleRouteChange = () => {
-      setIsDropdownOpen(false);
-      setIsSidebarOpen(false);
-    };
-
-    router.events.on("routeChangeStart", handleRouteChange);
-    return () => {
-      router.events.off("routeChangeStart", handleRouteChange);
-    };
+    router.events.on("routeChangeStart", closeNavigation);
+    return () => router.events.off("routeChangeStart", closeNavigation);
   }, [router.events]);
 
-  const toggleDropdown = () => setIsDropdownOpen((prev) => !prev);
+  useEffect(() => {
+    if (!shopOpen) return;
+    const outsideClick = (event: PointerEvent) => {
+      if (!shop.current?.contains(event.target as Node)) setShopMode("closed");
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (shop.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        shopButton.current?.focus();
+      }
+      setShopMode("closed");
+    };
+    document.addEventListener("pointerdown", outsideClick);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outsideClick);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [shopOpen]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const onResize = () => {
+      if (desktop.matches) drawer.current?.close();
+      else setShopMode("closed");
+    };
+    desktop.addEventListener("change", onResize);
+    return () => desktop.removeEventListener("change", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => { root.style.overflow = overflow; };
+  }, [drawerOpen]);
+
+  function openDrawer() {
+    if (!drawer.current || drawer.current.open) return;
+    setMobileShop(shopActive);
+    drawer.current.showModal();
+    setDrawerOpen(true);
+  }
+
+  function renderLink(link: typeof links[number], mobile = false) {
+    const active = path === link.href.toLowerCase();
+    const style = mobile
+      ? active ? "bg-[#f4e8e1] text-[#70232d]" : ""
+      : active ? "border-[#70232d] text-[#70232d]" : "border-transparent";
+    return (
+      <li key={link.href} className={mobile ? "" : "h-full"}>
+        <Link href={link.href} aria-current={active ? "page" : undefined}
+          onClick={mobile ? () => drawer.current?.close() : undefined}
+          className={`${mobile ? mobileLink : desktopLink} ${style}`}>{link.name}</Link>
+      </li>
+    );
+  }
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: isNavbarVisible ? 0 : -100 }}
-      transition={{ duration: 0.5 }}
-      className="fixed top-0 left-0 w-full bg-white shadow-md z-50"
-    >
-      <div className="flex justify-between items-center px-6 py-4">
-        <Link href="/">
-          <Image src={logo} alt="Logo" width={120} height={50} />
+    <nav aria-label="Main navigation" className="fixed inset-x-0 top-0 z-50 border-b border-[#e8d8cf] bg-[#fffdf9]/95 text-[#301a1b] shadow-sm backdrop-blur-md">
+      <div className="mx-auto flex h-[87px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" aria-label="BLINGG home" className={`block w-fit shrink-0 rounded ${focus}`}>
+          <Image src={logo} alt="BLINGG Jewelry Store" width={120} height={50} className="h-auto w-28 sm:w-[120px]" />
         </Link>
 
-        <ul className="hidden md:flex space-x-6 items-center">
-          <li>
-            <Link href="/" className="text-gray-700 hover:text-red-700">
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link href="/About" className="text-gray-700 hover:text-red-700">
-              About
-            </Link>
-          </li>
-          <li className="relative">
-            <button
-              onClick={toggleDropdown}
-              className="text-gray-700 cursor-pointer hover:text-red-700"
-            >
-              Categories
+        <ul className="hidden h-full items-center gap-6 md:flex lg:gap-9">
+          {renderLink(links[0])}
+          {renderLink(links[1])}
+          <li ref={shop} className="h-full"
+            onPointerEnter={event => {
+              if (event.pointerType === "mouse") setShopMode(mode => mode === "closed" ? "hover" : mode);
+            }}
+            onPointerLeave={() => {
+              if (!shop.current?.contains(document.activeElement)) setShopMode(mode => mode === "hover" ? "closed" : mode);
+            }}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setShopMode("closed");
+            }}>
+            <button ref={shopButton} type="button" aria-expanded={shopOpen} aria-controls="desktop-shop"
+              onClick={() => setShopMode(mode => mode === "pinned" ? "closed" : "pinned")}
+              className={`${desktopLink} gap-1 ${shopActive ? "border-[#70232d] text-[#70232d]" : "border-transparent"}`}>
+              Shop <ChevronDown size={14} aria-hidden="true" className={shopOpen ? "rotate-180" : ""} />
             </button>
-            {isDropdownOpen && (
-              <motion.ul
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="absolute left-0 mt-2 bg-white shadow-lg rounded-md w-40"
-              >
-                <li className="px-4 py-2 hover:bg-gray-100">
-                  <Link href="/NavPage/Rings">Rings</Link>
-                </li>
-                <li className="px-4 py-2 hover:bg-gray-100">
-                  <Link href="/NavPage/Bracelets">Bracelets</Link>
-                </li>
-                <li className="px-4 py-2 hover:bg-gray-100">
-                  <Link href="/NavPage/Earrings">Earrings</Link>
-                </li>
-                <li className="px-4 py-2 hover:bg-gray-100">
-                  <Link href="/NavPage/Necklaces">Necklaces</Link>
-                </li>
-              </motion.ul>
-            )}
+            <div id="desktop-shop" hidden={!shopOpen}
+              className="absolute inset-x-0 top-full max-h-[calc(100dvh_-_88px)] overflow-y-auto border-y border-[#e8d8cf] bg-[#fffdf9] shadow-lg">
+              {shopOpen && <ShopCards currentPath={path} onNavigate={() => setShopMode("closed")} />}
+            </div>
           </li>
-          <li>
-            <Link href="/Contact" className="text-gray-700 hover:text-red-700">
-              Contact
-            </Link>
-          </li>
-          <li>
-          
-          </li>
+          {renderLink(links[2])}
         </ul>
 
-        <div className="hidden md:flex space-x-4 items-center">
-          <Link href="/favorites">
-            <Heart size={22} className="text-gray-700 hover:text-red-500" />
+        <div className="flex items-center gap-1 justify-self-end">
+          <Link href="/favorites" aria-label="Favorites" aria-current={path === "/favorites" ? "page" : undefined}
+            className={`${iconButton} hidden md:grid ${path === "/favorites" ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
+            <Heart size={21} aria-hidden="true" />
           </Link>
-          <Link href="/cart" className="relative">
-            <ShoppingCart size={22} className="text-gray-700 hover:text-black" />
-            {cartItems.length > 0 && (
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {cartItems.length}
-              </span>
-            )}
+          <Link href="/cart" aria-label={quantity ? `Shopping bag, ${quantity} items` : "Shopping bag"}
+            aria-current={path === "/cart" ? "page" : undefined}
+            className={`${iconButton} ${path === "/cart" ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
+            <ShoppingBag size={22} aria-hidden="true" />
+            {quantity > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-[#70232d] px-1 text-[11px] font-semibold text-white">{quantity > 99 ? "99+" : quantity}</span>}
           </Link>
-          <Link href="/login">
-            <button className="flex items-center border-gray-700 text-gray-700 rounded-md hover:text-red-700">
-              <LogIn size={18} className="mr-2" />
-            </button>
-          </Link>
-        </div>
-
-        <div className="md:hidden">
-          <Menu size={25} onClick={() => setIsSidebarOpen(true)} />
+          <button type="button" aria-label="Open menu" aria-expanded={drawerOpen} aria-controls="mobile-navigation"
+            onClick={openDrawer} className={`${iconButton} md:hidden`}>
+            <Menu size={24} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      <motion.div
-        initial={{ x: "100%" }}
-        animate={{ x: isSidebarOpen ? "0%" : "100%" }}
-        transition={{ duration: 0.3 }}
-        className="fixed top-0 right-0 w-64 h-full bg-white shadow-lg z-50 flex flex-col p-6"
-      >
-        <div className="flex justify-end">
-          <X size={25} onClick={() => setIsSidebarOpen(false)} />
-        </div>
-        <ul className="mt-6 space-y-4">
-          <li>
-            <Link
-              href="/"
-              className="text-gray-700 hover:text-red-700"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/About"
-              className="text-gray-700 hover:text-red-700"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              About
-            </Link>
-          </li>
-          <li>
-            <button
-              onClick={toggleDropdown}
-              className="text-gray-700 cursor-pointer hover:text-red-700"
-            >
-              Categories
+      <dialog ref={drawer} id="mobile-navigation" aria-labelledby="mobile-navigation-title" onClose={() => setDrawerOpen(false)}
+        onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(100vw,24rem)] max-w-none overflow-y-auto border-l border-[#e8d8cf] bg-[#fffdf9] p-0 text-[#301a1b] shadow-xl backdrop:bg-black/45">
+        <div className="min-h-full px-4 pb-6 pt-4">
+          <div className="mb-3 flex items-center justify-between border-b border-[#e8d8cf] pb-3">
+            <h2 id="mobile-navigation-title" className="font-serif !text-2xl">Menu</h2>
+            <button type="button" aria-label="Close menu" className={iconButton} onClick={() => drawer.current?.close()}>
+              <X size={22} aria-hidden="true" />
             </button>
-            {isDropdownOpen && (
-              <ul className="mt-2 bg-gray-100 rounded-md p-2 space-y-2">
-                <li>
-                  <Link href="/NavPage/Rings" onClick={() => setIsSidebarOpen(false)}>
-                    Rings
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/NavPage/Bracelets" onClick={() => setIsSidebarOpen(false)}>
-                    Bracelets
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/NavPage/Earrings" onClick={() => setIsSidebarOpen(false)}>
-                    Earrings
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/NavPage/Necklaces" onClick={() => setIsSidebarOpen(false)}>
-                    Necklaces
-                  </Link>
-                </li>
-              </ul>
-            )}
-          </li>
-          <li>
-            <Link
-              href="/Contact"
-              className="text-gray-700 hover:text-red-700"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              Contact
-            </Link>
-          </li>
-        </ul>
-        <div className="mt-6 flex space-x-4">
-          <Link href="/favorites">
-            <Heart size={22} className="text-gray-700 hover:text-red-500" />
-          </Link>
-          <Link href="/cart" className="relative">
-            <ShoppingCart size={22} className="text-gray-700 hover:text-black" />
-            {cartItems.length > 0 && (
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {cartItems.length}
-              </span>
-            )}
-          </Link>
+          </div>
+          <ul className="space-y-1">
+            {renderLink(links[0], true)}
+            {renderLink(links[1], true)}
+            <li>
+              <button type="button" aria-expanded={mobileShop} aria-controls="mobile-shop"
+                onClick={() => setMobileShop(open => !open)}
+                className={`${mobileLink} ${shopActive ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
+                Shop <ChevronDown size={17} aria-hidden="true" className={mobileShop ? "rotate-180" : ""} />
+              </button>
+              <div id="mobile-shop" hidden={!mobileShop} className="px-2 pt-2">
+                {mobileShop && <ShopCards currentPath={path} mobile onNavigate={() => drawer.current?.close()} />}
+              </div>
+            </li>
+            {renderLink(links[2], true)}
+            <li className="border-t border-[#e8d8cf] pt-2">
+              <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined}
+                onClick={() => drawer.current?.close()}
+                className={`${mobileLink} ${path === "/favorites" ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
+                Favorites <Heart size={20} aria-hidden="true" />
+              </Link>
+            </li>
+          </ul>
         </div>
-      </motion.div>
-    </motion.nav>
+      </dialog>
+    </nav>
   );
-};
-
-export default Header;
+}

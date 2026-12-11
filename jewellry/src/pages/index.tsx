@@ -1,35 +1,27 @@
-import { Inter } from "next/font/google";
-import styles from "../pages/Home.module.css";
-import PopularProduct from "@/components/PopularProduct";
-import LogoSlider from "@/components/LogoSlider";
-import TrendSection from "../components/TrendSection";
-import Bussines from "@/components/Bussines";
 import Categories from "@/components/Categories";
-
-const inter = Inter({ subsets: ['latin'] });
+import PopularProduct from "@/components/PopularProduct";
+import TrendSection from "@/components/TrendSection";
+import Bussines from "@/components/Bussines";
+import styles from "./Home.module.css";
 
 export default function Home() {
   return (
-    <>  
-      <div className={styles.background}>
-      <div className={styles.content}>
-        <h1 className={styles.title}>New Collection</h1>
-        <p className={styles.description}>The new ring sensation</p>
-        <p className={styles.details}>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.
-        </p>
-        <button className={styles.shopnowbtn}>Shop Now</button>
-      </div>
-    </div>
-    <LogoSlider/>
-
- <Categories/> <br /> <br /> <br />
-
-    <PopularProduct/>
-  <TrendSection/>
-  <Bussines/>
- 
+    <>
+      <section className={styles.background} aria-labelledby="collection-title">
+        <div className={styles.content}>
+          <h1 id="collection-title" className={styles.title}>New Collection</h1>
+          <p className={styles.details}>
+            Sculptural earrings, sparkling rings, and delicate pieces made for layering.
+          </p>
+          <a className={styles.shopnowbtn} href="#collections">
+            Shop Collection <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </section>
+      <Categories />
+      <PopularProduct />
+      <TrendSection />
+      <Bussines />
     </>
-
   );
 }

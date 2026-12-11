@@ -76,7 +76,7 @@
   }
 
   .divone, .divtwo {
-   max-width: 330px;
+   width: min(330px, calc(100% - 2rem));
     height: 300px;
   }
 
