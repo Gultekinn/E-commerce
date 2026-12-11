@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronDown, Heart, Menu, ShoppingBag, X } from "lucide-react";
+import { ChevronDown, Heart, Menu, ShoppingBag, UserRound, X } from "lucide-react";
 import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
 import { catalogCategories, categoryImage } from "@/lib/catalogCategories";
-import logo from "../../../public/logo.png";
+import { useCustomer } from "@/lib/customerAuth";
+import logo from "../../../public/blingg-gg.webp";
 import type store from "../../../redux/store";
 
 const links = [
@@ -44,6 +45,8 @@ function ShopCards({ currentPath, mobile = false, onNavigate }: { currentPath: s
 
 export default function Header() {
   const router = useRouter();
+  const customer = useCustomer();
+  const accountLink = customer.signedIn ? "/MyOrders" : "/sign-in";
   const path = router.asPath.split(/[?#]/)[0].replace(/\/$/, "").toLowerCase() || "/";
   const shopActive = path.startsWith("/navpage/") || path.startsWith("/details/") || path === "/category";
   const quantity = useSelector((state: ReturnType<typeof store.getState>) =>
@@ -130,7 +133,7 @@ export default function Header() {
     <nav aria-label="Main navigation" className="fixed inset-x-0 top-0 z-50 border-b border-[#e8d8cf] bg-[#fffdf9]/95 text-[#301a1b] shadow-sm backdrop-blur-md">
       <div className="mx-auto flex h-[87px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
         <Link href="/" aria-label="BLINGG home" className={`block w-fit shrink-0 rounded ${focus}`}>
-          <Image src={logo} alt="BLINGG Jewelry Store" width={120} height={50} className="h-auto w-28 sm:w-[120px]" />
+          <Image src={logo} alt="BLINGG" width={152} height={30} className="h-auto w-[132px] sm:w-[152px]" priority unoptimized />
         </Link>
 
         <ul className="hidden h-full items-center gap-6 md:flex lg:gap-9">
@@ -164,6 +167,13 @@ export default function Header() {
             className={`${iconButton} hidden md:grid ${path === "/favorites" ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
             <Heart size={21} aria-hidden="true" />
           </Link>
+          {customer.enabled && customer.ready && (
+            <Link href={accountLink} aria-label={customer.signedIn ? "My Orders" : "Sign in"}
+              aria-current={path === accountLink.toLowerCase() ? "page" : undefined}
+              className={iconButton}>
+              <UserRound size={21} aria-hidden="true" />
+            </Link>
+          )}
           <Link href="/cart" aria-label={quantity ? `Shopping bag, ${quantity} items` : "Shopping bag"}
             aria-current={path === "/cart" ? "page" : undefined}
             className={`${iconButton} ${path === "/cart" ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
@@ -201,6 +211,15 @@ export default function Header() {
               </div>
             </li>
             {renderLink(links[2], true)}
+            {customer.enabled && customer.ready && (
+              <li>
+                <Link href={accountLink} aria-current={path === accountLink.toLowerCase() ? "page" : undefined}
+                  onClick={() => drawer.current?.close()}
+                  className={`${mobileLink} ${path === accountLink.toLowerCase() ? "bg-[#f4e8e1] text-[#70232d]" : ""}`}>
+                  {customer.signedIn ? "My Orders" : "Sign in"} <UserRound size={20} aria-hidden="true" />
+                </Link>
+              </li>
+            )}
             <li className="border-t border-[#e8d8cf] pt-2">
               <Link href="/favorites" aria-current={path === "/favorites" ? "page" : undefined}
                 onClick={() => drawer.current?.close()}

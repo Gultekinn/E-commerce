@@ -1,4 +1,5 @@
 import '../styles/globals.css';
+import { CustomerProvider } from "@/lib/customerAuth";
 import Layout from "../../Layout/Layout";
 import { AppProps } from 'next/app';
 import { Provider } from 'react-redux';
@@ -12,10 +13,12 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <Provider store={store}>
-      <Layout>
+      <CustomerProvider>
+        <Layout>
       <Toaster position="top-right" reverseOrder={false} />
         <Component {...pageProps} />
-      </Layout>
+        </Layout>
+      </CustomerProvider>
     </Provider>
   );
 }

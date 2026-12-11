@@ -9,7 +9,7 @@
   display: grid;
   align-items: center;
   min-height: clamp(28rem, 68svh, 45rem);
-  padding: 4rem max(6vw, calc((100% - 78rem) / 2));
+  padding: 7.25rem max(6vw, calc((100% - 78rem) / 2)) 3.5rem;
 }
 
 .content {
@@ -61,6 +61,6 @@
     background-image:
       linear-gradient(0deg, rgb(25 5 9 / 93%), rgb(39 5 9 / 47%) 52%, rgb(39 5 9 / 9%) 86%),
       url("https://www.apm.mc/cdn/shop/files/APM-Monaco-Hiver-All-Jewelry_f828d2f5-96b3-42e0-b1a5-7c4592830ca7.jpg?v=1737099649&width=1800");
-    padding: 2rem 1.5rem;
+    padding: 7rem 1.5rem 2rem;
   }
 }

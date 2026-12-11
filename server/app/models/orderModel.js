@@ -8,6 +8,7 @@ const orderSchema = new mongoose.Schema({
     enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],  // Sabit durumlar
     default: 'Processing' 
   },
+  customerId: { type: String, immutable: true },
   totalAmount: { type: Number, required: true },
   items: [{
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },  // Product modeline referans
@@ -18,6 +19,8 @@ const orderSchema = new mongoose.Schema({
   }],
   createdAt: { type: Date, default: Date.now }
 });
+
+orderSchema.index({ customerId: 1, _id: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 

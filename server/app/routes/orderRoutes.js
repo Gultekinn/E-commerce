@@ -1,17 +1,12 @@
-// routes/orderRoutes.js
-const express = require('express');
-const { createOrder, getOrderStatus } = require('../controllers/orderController');
-const { validateOrder } = require('../validations/orderValidator');
+const express = require("express");
+const { createOrder, getOrderStatus, listCustomerOrders } = require("../controllers/orderController");
+const { identifyCustomer, requireCustomer } = require("../middlewares/customerAuth");
+const { validateOrder } = require("../validations/orderValidator");
+
 const router = express.Router();
-
-// Sipariş oluşturma route'u
-// Burada validateOrder middleware'ini kullanıyoruz. 
-// Eğer geçerli bir sepet (cart) verisi yoksa, bu işlem çalışmayacak.
-router.post('/create-order', validateOrder, createOrder);
-
-// Sipariş durumu sorgulama route'u
-// :orderId dinamik parametre olarak gelir, bu yüzden express bunu URL'den alabilir.
-router.get('/order-status/:orderId', getOrderStatus);
+router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+router.post("/create-order", identifyCustomer, requireCustomer, validateOrder, createOrder);
+router.get("/mine", identifyCustomer, requireCustomer, listCustomerOrders);
+router.get("/order-status/:orderId", identifyCustomer, getOrderStatus);
 
 module.exports = router;
-

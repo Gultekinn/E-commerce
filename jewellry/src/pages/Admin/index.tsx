@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, ImageIcon, Package, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { API_URL } from "@/lib/api";
+import ContactInbox from "@/components/ContactInbox";
+import AdminCustomers from "@/components/AdminCustomers";
 
 const categories = {
   rings: "Rings",
@@ -28,7 +31,10 @@ async function requireOk(response: Response) {
 
 export default function AdminPage() {
   const [accessKey, setAccessKey] = useState("");
-  const [token, setToken] = useState("");
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const router = useRouter();
+  const section = router.query.section === "messages" || router.query.section === "customers" ? router.query.section : "catalog";
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [category, setCategory] = useState<Category>("rings");
@@ -46,7 +52,23 @@ export default function AdminPage() {
   const busy = useRef(false);
 
   useEffect(() => {
-    if (!token) return;
+    const abort = new AbortController();
+    void fetch(`${API_URL}/admin/session`, {
+      credentials: "include", cache: "no-store", signal: abort.signal,
+    }).then(async response => {
+      if (response.status !== 401) await requireOk(response);
+      if (!abort.signal.aborted) setSignedIn(response.ok);
+    }).catch(error => {
+      if (!abort.signal.aborted) {
+        setSignInError(error instanceof Error ? error.message : "Admin sign-in is unavailable.");
+        setSignedIn(false);
+      }
+    });
+    return () => abort.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn || section !== "catalog") return;
     const abort = new AbortController();
     setProducts(null);
     setListError("");
@@ -55,7 +77,7 @@ export default function AdminPage() {
       .then((items: Product[]) => { if (!abort.signal.aborted) setProducts(items); })
       .catch(error => { if (!abort.signal.aborted) setListError(error.message); });
     return () => abort.abort();
-  }, [token, category, revision]);
+  }, [signedIn, section, category, revision]);
 
   useEffect(() => {
     if (draft && !editor.current?.open) editor.current?.showModal();
@@ -67,9 +89,10 @@ export default function AdminPage() {
     setSignInError("");
     try {
       await requireOk(await fetch(`${API_URL}/admin/session`, {
-        headers: { Authorization: "Bearer " + accessKey }, cache: "no-store",
+        method: "POST", credentials: "include",
+        headers: { Authorization: "Bearer " + accessKey.trim() }, cache: "no-store",
       }));
-      setToken(accessKey);
+      setSignedIn(true);
       setAccessKey("");
     } catch (error) {
       setSignInError(error instanceof Error ? error.message : "Admin sign-in is unavailable.");
@@ -115,7 +138,7 @@ export default function AdminPage() {
       const id = editing ? "/" + encodeURIComponent(editing._id) : "";
       const response = await fetch(`${API_URL}/${draft.category}${id}`, {
         method: editing ? "PUT" : "POST",
-        headers: { Authorization: "Bearer " + token },
+        credentials: "include",
         body: data,
       });
       await requireOk(response);
@@ -140,7 +163,7 @@ export default function AdminPage() {
     setListError("");
     try {
       await requireOk(await fetch(`${API_URL}/${category}/${encodeURIComponent(product._id)}`, {
-        method: "DELETE", headers: { Authorization: "Bearer " + token },
+        method: "DELETE", credentials: "include",
       }));
       setNotice("Product deleted.");
       setRevision(value => value + 1);
@@ -152,7 +175,32 @@ export default function AdminPage() {
     }
   }
 
-  if (!token) {
+  async function signOut() {
+    setSigningOut(true);
+    setListError("");
+    try {
+      await requireOk(await fetch(`${API_URL}/admin/session`, { method: "DELETE", credentials: "include" }));
+      setProducts(null);
+      setNotice("");
+      setSignedIn(false);
+    } catch (error) {
+      setListError(error instanceof Error ? error.message : "Could not sign out. Try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  function changeSection(next: "catalog" | "messages" | "customers") {
+    void router.replace({ pathname: "/Admin", query: next === "catalog" ? {} : { section: next } }, undefined, {
+      shallow: true, scroll: false,
+    });
+  }
+
+  if (signedIn === null) {
+    return <p role="status" className="mx-auto max-w-6xl px-4 pb-16 pt-32">Checking admin session…</p>;
+  }
+
+  if (!signedIn) {
     return (
       <section className="bg-[#f9f4ee] px-4 pb-16 pt-32 text-[#302022]">
         <form onSubmit={signIn} className="mx-auto max-w-sm rounded-2xl border border-[#e9dcd3] bg-[#fffdf9] p-6 shadow-sm">
@@ -174,68 +222,80 @@ export default function AdminPage() {
     <section className="min-h-screen bg-[#f9f4ee] px-4 pb-14 pt-28 text-[#302022] sm:px-8 md:pt-32">
       <div className="mx-auto max-w-6xl">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#39171c] p-5 text-[#fff8f2] sm:p-7">
-          <h1 className="font-serif !text-3xl sm:!text-4xl">Catalog management</h1>
-          <button type="button" disabled={!!deleting} onClick={() => {
-            setProducts(null);
-            setNotice("");
-            setToken("");
-          }} className="min-h-11 rounded-lg border border-white/40 px-4 text-sm hover:bg-white/10">Sign out</button>
+          <h1 className="font-serif !text-3xl sm:!text-4xl">BLINGG Admin</h1>
+          <button type="button" disabled={!!deleting || signingOut} onClick={signOut}
+            className="min-h-11 rounded-lg border border-white/40 px-4 text-sm hover:bg-white/10">
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </header>
 
-        <nav aria-label="Product categories" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {categoryKeys.map(value => (
-            <button key={value} type="button" aria-pressed={category === value} disabled={!!deleting}
-              onClick={() => { if (category !== value) setProducts(null); setCategory(value); setQuery(""); setNotice(""); }}
-              className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${category === value ? "border-[#70232d] bg-[#70232d] text-white" : "border-[#d6c8c0] bg-[#fffdf9] hover:bg-[#f4e8e0]"}`}>
-              {categories[value]}
-            </button>
-          ))}
+        <nav aria-label="Admin sections" className="mb-5 flex flex-wrap gap-2">
+          <button type="button" aria-pressed={section === "catalog"} disabled={!!deleting}
+            onClick={() => changeSection("catalog")} className={section === "catalog" ? primary : secondary}>Catalog</button>
+          <button type="button" aria-pressed={section === "messages"} disabled={!!deleting}
+            onClick={() => changeSection("messages")} className={section === "messages" ? primary : secondary}>Messages</button>
+          <button type="button" aria-pressed={section === "customers"} disabled={!!deleting}
+            onClick={() => changeSection("customers")} className={section === "customers" ? primary : secondary}>Customers</button>
         </nav>
+        {section === "messages" && listError && <p role="alert" className="mb-4 text-sm text-[#8d1f2c]">{listError}</p>}
+        {section === "customers" ? <AdminCustomers /> : section === "messages" ? <ContactInbox /> : (
+          <>
+            <nav aria-label="Product categories" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {categoryKeys.map(value => (
+                <button key={value} type="button" aria-pressed={category === value} disabled={!!deleting}
+                  onClick={() => { if (category !== value) setProducts(null); setCategory(value); setQuery(""); setNotice(""); }}
+                  className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${category === value ? "border-[#70232d] bg-[#70232d] text-white" : "border-[#d6c8c0] bg-[#fffdf9] hover:bg-[#f4e8e0]"}`}>
+                  {categories[value]}
+                </button>
+              ))}
+            </nav>
 
-        <div className="rounded-2xl border border-[#e9dcd3] bg-[#fffdf9]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9dcd3] p-4 sm:p-5">
-            <div className="min-w-0">
-              <h2 className="font-serif !text-2xl">{categories[category]}</h2>
-              <p className="text-sm text-[#665450]">{filtered ? `${filtered.length} of ${products?.length} products` : listError ? "Catalog unavailable" : "Loading products…"}</p>
-            </div>
-            <button type="button" onClick={() => openEditor(null)} disabled={!!deleting} className={primary}><Plus size={18} aria-hidden="true" /> Add product</button>
-            <label className="relative block w-full">
-              <span className="sr-only">Search products</span>
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-[#665450]" size={18} />
-              <input type="search" value={query} onChange={event => setQuery(event.target.value)}
-                placeholder={`Search ${categories[category].toLowerCase()}`} className={control + " !mt-0 !pl-10"} />
-            </label>
-          </div>
-
-          {notice && <p role="status" className="border-b border-[#e9dcd3] px-5 py-3 text-sm font-medium text-[#386044]">{notice}</p>}
-          {listError && <p role="alert" className="px-5 py-3 text-sm text-[#8d1f2c]">{listError}</p>}
-          {filtered?.length === 0 && (
-            <p className="flex items-center gap-2 p-5 text-sm text-[#665450]"><Package size={20} aria-hidden="true" />
-              {query.trim() ? "No products match your search." : "No products in this category yet."}
-            </p>
-          )}
-          <ul className="divide-y divide-[#e9dcd3]">
-            {filtered?.map(product => (
-              <li key={product._id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-3 p-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:p-5">
-                {product.mainimage ? (
-                  <img src={`${API_URL}/public/${encodeURIComponent(product.mainimage)}`} alt="" loading="lazy" className="aspect-square w-full rounded-lg bg-[#f2ebe6] object-cover" />
-                ) : <span className="grid aspect-square place-items-center rounded-lg bg-[#f2ebe6]"><ImageIcon aria-hidden="true" /></span>}
+            <div className="rounded-2xl border border-[#e9dcd3] bg-[#fffdf9]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9dcd3] p-4 sm:p-5">
                 <div className="min-w-0">
-                  <Link href={`/details/${product._id}`} className="inline-flex items-center gap-1 break-words font-semibold hover:underline">
-                    {product.title.trim()} <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
-                  </Link>
-                  <p className="text-sm text-[#665450]">{money.format(product.price)}</p>
-                  {product.description && <p className="mt-1 line-clamp-2 text-sm text-[#665450]">{product.description}</p>}
+                  <h2 className="font-serif !text-2xl">{categories[category]}</h2>
+                  <p className="text-sm text-[#665450]">{filtered ? `${filtered.length} of ${products?.length} products` : listError ? "Catalog unavailable" : "Loading products…"}</p>
                 </div>
-                <div className="col-start-2 flex flex-wrap gap-2 sm:col-start-3">
-                  <button type="button" aria-label={`Edit ${product.title.trim()}`} onClick={() => openEditor(product)} disabled={!!deleting} className={secondary}>Edit</button>
-                  <button type="button" aria-label={`Delete ${product.title.trim()}`} onClick={() => deleteProduct(product)} disabled={!!deleting}
-                    className={secondary + " text-[#8d1f2c]"}>{deleting === product._id ? "Deleting…" : "Delete"}</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+                <button type="button" onClick={() => openEditor(null)} disabled={!!deleting} className={primary}><Plus size={18} aria-hidden="true" /> Add product</button>
+                <label className="relative block w-full">
+                  <span className="sr-only">Search products</span>
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-[#665450]" size={18} />
+                  <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+                    placeholder={`Search ${categories[category].toLowerCase()}`} className={control + " !mt-0 !pl-10"} />
+                </label>
+              </div>
+
+              {notice && <p role="status" className="border-b border-[#e9dcd3] px-5 py-3 text-sm font-medium text-[#386044]">{notice}</p>}
+              {listError && <p role="alert" className="px-5 py-3 text-sm text-[#8d1f2c]">{listError}</p>}
+              {filtered?.length === 0 && (
+                <p className="flex items-center gap-2 p-5 text-sm text-[#665450]"><Package size={20} aria-hidden="true" />
+                  {query.trim() ? "No products match your search." : "No products in this category yet."}
+                </p>
+              )}
+              <ul className="divide-y divide-[#e9dcd3]">
+                {filtered?.map(product => (
+                  <li key={product._id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-3 p-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:p-5">
+                    {product.mainimage ? (
+                      <img src={`${API_URL}/public/${encodeURIComponent(product.mainimage)}`} alt="" loading="lazy" className="aspect-square w-full rounded-lg bg-[#f2ebe6] object-cover" />
+                    ) : <span className="grid aspect-square place-items-center rounded-lg bg-[#f2ebe6]"><ImageIcon aria-hidden="true" /></span>}
+                    <div className="min-w-0">
+                      <Link href={`/details/${product._id}`} className="inline-flex items-center gap-1 break-words font-semibold hover:underline">
+                        {product.title.trim()} <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                      </Link>
+                      <p className="text-sm text-[#665450]">{money.format(product.price)}</p>
+                      {product.description && <p className="mt-1 line-clamp-2 text-sm text-[#665450]">{product.description}</p>}
+                    </div>
+                    <div className="col-start-2 flex flex-wrap gap-2 sm:col-start-3">
+                      <button type="button" aria-label={`Edit ${product.title.trim()}`} onClick={() => openEditor(product)} disabled={!!deleting} className={secondary}>Edit</button>
+                      <button type="button" aria-label={`Delete ${product.title.trim()}`} onClick={() => deleteProduct(product)} disabled={!!deleting}
+                        className={secondary + " text-[#8d1f2c]"}>{deleting === product._id ? "Deleting…" : "Delete"}</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
       </div>
 
       <dialog ref={editor} aria-labelledby="product-editor-title" onClose={() => setDraft(null)}
