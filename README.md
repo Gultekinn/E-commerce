@@ -1,37 +1,33 @@
-# 🛍️ E-Commerce Project
+# BLINGG Jewelry Store
 
-**Live demo** · [Open BLINGG](https://blingg-demo.netlify.app/)
+**[Open the live demo](https://blingg-demo.netlify.app/)**
 
-A full-stack e-commerce platform developed during my **Intern Intelligence** internship. This project showcases my skills in both frontend and backend development — from building a modern, responsive storefront to designing a secure REST API and admin panel.
+BLINGG is a full-stack jewelry storefront I originally built during my **Intern Intelligence** internship and later updated with a redesigned shopping experience, customer accounts, and admin tools.
 
----
+## What you can do
 
-## ✨ Features
+- Browse rings, earrings, bracelets, and necklaces. Search by name, filter by price, or sort by price in either direction. On mobile, price filters open in a bottom panel.
+- Save pieces to Favorites and add them to your bag. Different sizes of the same ring stay on separate lines, with their own quantities.
+- Sign in with email or Google through Clerk. You can browse and fill your bag before signing in. Checkout requires an account and returns you to your bag after sign-in.
+- Place a demo order and open its receipt from **My Orders**. Receipts show product photos when available, sizes, quantities, status, and the order total. The demo collects no payments.
+- Send a message through the contact form.
 
-- 🛒 **Shopping cart** — add items to cart and manage quantities
-- ❤️ **Favorites / Wishlist** — save products to view later
-- 🔍 **Search & filters** — detailed product search and filtering options
-- 📦 **Order tracking** — place orders and track their status
-- 🛠️ **Admin panel** — full CRUD operations for managing products and orders
-- 🔐 **Secure authentication** — JWT-based auth with hashed passwords
-- ⚡ **State management** — optimized global state with Redux Toolkit
-- 📱 **Responsive UI** — fast, scalable, and mobile-friendly design
+## Admin tools
 
----
+The separate admin panel manages products across all four categories and includes an inbox for contact messages. Admins can search registered customers and open each customer's order history.
 
-## 🧰 Tech Stack
+## Tech stack
 
-| Layer            | Technologies |
-|------------------|--------------|
-| Frontend         | Next.js 15, React 19, TypeScript, Tailwind CSS |
-| State Management | Redux Toolkit, React Redux |
-| UI / UX          | React Bootstrap, Headless UI, Heroicons, Lucide React, Framer Motion, Swiper |
-| Notifications    | React Hot Toast, React Toastify |
-| Backend          | Node.js, Express.js |
-| Database         | MongoDB, Mongoose |
-| Auth & Security  | JWT (jsonwebtoken), bcrypt, Helmet, CORS, express-validator |
-| File Uploads     | Multer |
-| Dev Tools        | Nodemon, ESLint |
+| Layer | Technologies |
+| --- | --- |
+| Storefront | Next.js 16 (Pages Router), React 19, TypeScript, Tailwind CSS |
+| Shopping state | Redux Toolkit, browser storage |
+| Customer authentication | Clerk |
+| API | Node.js, Express, Mongoose |
+| Database | MongoDB Atlas |
+| Demo hosting | Netlify for the storefront, Render for the API |
+
+The live demo uses a separate catalog and Clerk application.
 
 ---
 
