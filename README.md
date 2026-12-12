@@ -1,5 +1,7 @@
 # 🛍️ E-Commerce Project
 
+**Live demo** · [Open BLINGG](https://blingg-demo.netlify.app/)
+
 A full-stack e-commerce platform developed during my **Intern Intelligence** internship. This project showcases my skills in both frontend and backend development — from building a modern, responsive storefront to designing a secure REST API and admin panel.
 
 ---
